@@ -26,4 +26,4 @@ P=""; [ "$D" = docker ] || P=localhost/
 run(){ $D rm -f "$1" >/dev/null 2>&1 || true; $D run -d --cap-add AUDIT_WRITE --name "$1" --hostname "$1" -p "$2:22" "${@:4}" "$P$3" >/dev/null; }
 run s1 2201 dpr-deb13; run s2 2202 dpr-ubu22; run s3 2203 dpr-alma9; run s4 2204 dpr-deb13 -e HOSTKEYS=rsa; run s5 2205 dpr-noagent; run s6 2206 dpr-deb13 -e "SSHD=-o PermitRootLogin=no"; run s7 2207 dpr-ubu22
 sleep 3; for n in 1 2 3 4 5 6 7; do ssh-keyscan -p 220$n 127.0.0.1 2>/dev/null | wc -l; done
-$D exec s1 dartpanel status; $D exec -u admin s3 sh -c 'echo adminpass | sudo -S -p "" dartpanel status' | head -3
+$D exec s1 dartpanel status; $D exec -u admin s3 sh -c 'echo adminpass | sudo -S -p "" dartpanel status' | grep -c "Access: FULL"
