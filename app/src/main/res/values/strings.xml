@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">DartPanel Remote</string>
+    <string name="old_webview">This phone\'s Android System WebView is too old for the app. Update it in Google Play, then open DartPanel Remote again.</string>
+</resources>

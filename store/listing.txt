@@ -1,0 +1,24 @@
+DartPanel Remote is the owner's switch for the DartPanel agent. From your phone you decide what DartPanel may do on each of your servers: full access, monitoring only, or no connection at all.
+
+The app talks to your servers directly over SSH. There is no DartPanel account to sign in to, no DartPanel server in between, and nothing about your servers is stored at DartPanel.
+
+WHAT YOU CAN DO
+• See every server and its access at a glance
+• Switch one server, or many at once, to full access, monitoring only or disconnected
+• Allow full access for 30 minutes, 2 hours, 1 day or 7 days; afterwards the server goes back by itself
+• Turn log lines on or off while monitoring
+• Read what was done on the server, and see which ports are open
+• Add servers one by one, or many from a JSON file
+• Save an encrypted backup of your list and restore it on a new phone
+
+HOW IT IS PROTECTED
+• The app opens only with your fingerprint, face or screen lock
+• Opening access always asks for you again
+• Your list is encrypted on the phone with a key held by Android's keystore
+• The first connection shows the server's fingerprint, so you can check it is really your server. If it ever changes, the app stops
+• Your password or key is used once to add a server and is not kept. The phone makes its own key, and that key can only start one small program on the server: the one that shows and changes DartPanel's access. It opens no shell
+
+GOOD TO KNOW
+• You need a server with the DartPanel agent and an SSH sign-in (root, or a user with sudo)
+• Websites, mail and certificate renewals keep working when DartPanel is disconnected
+• The app has no ads and no tracking

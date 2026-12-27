@@ -1,0 +1,44 @@
+name: test
+on: { push: {}, workflow_dispatch: {} }
+permissions: { contents: read }
+concurrency: { group: "${{ github.ref }}", cancel-in-progress: true }
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.13' }
+      - run: gradle --no-daemon -q testDebugUnitTest assembleRc bundleRelease lintRelease 2>&1 | tail -80; exit ${PIPESTATUS[0]}
+      - uses: actions/upload-artifact@v4
+        with: { name: app, path: "app/build/outputs/**/*.a[pa][kb]", retention-days: 5 }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: reports, path: "app/build/reports", retention-days: 5 }
+  phone:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy: { fail-fast: false, matrix: { api: [35] } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: app, path: app-out }
+      - run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - run: bash test/e2e/servers.sh
+      - run: cd test/e2e && npm i --no-audit --no-fund playwright-core@1.55.0
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          ram-size: 4096M
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: bash test/e2e/phone.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "shots-${{ matrix.api }}", path: shots, retention-days: 10 }
