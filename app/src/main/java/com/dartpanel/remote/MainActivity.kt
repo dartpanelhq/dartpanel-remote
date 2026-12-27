@@ -62,7 +62,7 @@ class MainActivity : AppCompatActivity() {
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(state: Bundle?) {
-        super.onCreate(null) // nothing of an earlier screen is taken back: the app always starts locked
+        super.onCreate(null); bars() // nothing of an earlier screen is taken back: the app always starts locked
         if (!BuildConfig.SHOTS) window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         val old = runCatching { WebViewCompat.getCurrentWebViewPackage(this)?.versionName?.substringBefore('.')?.toInt() ?: 0 }.getOrDefault(0)
@@ -181,6 +181,13 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun java.io.InputStream.readNBytesCompat(most: Int): ByteArray { val o = java.io.ByteArrayOutputStream(); val b = ByteArray(65536); while (true) { val n = read(b); if (n < 0) break; o.write(b, 0, n); if (o.size() > most) throw Told("The file is too large.") }; return o.toByteArray() }
+
+    /** Dark clock and battery on the light page, light ones on the dark page. */
+    private fun bars() = androidx.core.view.WindowCompat.getInsetsController(window, window.decorView).run {
+        val light = resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK != android.content.res.Configuration.UI_MODE_NIGHT_YES
+        isAppearanceLightStatusBars = light; isAppearanceLightNavigationBars = light
+    }
+    override fun onConfigurationChanged(c: android.content.res.Configuration) { super.onConfigurationChanged(c); bars() }
 
     companion object { const val ORIGIN = "https://appassets.androidplatform.net"; const val PAGE = "$ORIGIN/assets/web/index.html"; const val SOURCE = "https://github.com/dartpanelhq/dartpanel-remote" }
 }

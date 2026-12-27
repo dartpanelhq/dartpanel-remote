@@ -1,5 +1,5 @@
 // Drives the installed app on a real emulator: touches through the page, the phone's own PIN screen through adb, and checks on the servers themselves.
-const { execFileSync: xf, execSync: x } = require('child_process'), fs = require('fs'), assert = require('assert'), { chromium } = require('playwright-core');
+const { execFileSync: xf, execSync: x } = require('child_process'), fs = require('fs'), assert = require('assert'), { chromium, _android } = require('playwright-core');
 const WEB = process.env.WEB, IDK = process.env.DOCKER ? process.env.DOCKER.split(' ') : ['docker'];
 const PKG = 'com.dartpanel.remote', OUT = process.env.OUT || 'shots', W = __dirname + '/work/', IP = WEB ? '127.0.0.1' : '10.0.2.2'; fs.mkdirSync(OUT, { recursive: true });
 const S = ms => new Promise(r => setTimeout(r, ms)), adb = (...a) => xf('adb', a, { maxBuffer: 1 << 26 }).toString();
@@ -9,8 +9,12 @@ const SLOW = +(process.env.SLOW || 1);
 let p, br, fails = 0, refused = false; const step = async (n, f, phone) => { if (WEB && phone) return console.log('SKIP (phone only)', n); if (WEB && fails >= 3) return console.log('NOT RUN', n); const t = Date.now(); try { await f(); console.log('PASS', n, Date.now() - t + 'ms'); } catch (e) { fails++; console.log('FAIL', n, '::', String(e.stack || e).split('\n').slice(0, 4).join(' | ')); try { shot('fail-' + fails); console.log('  page:', (await p.evaluate(() => document.body.innerText)).slice(0, 700).replace(/\n/g, ' / ')); } catch (_) {} } };
 async function attach() {
   if (WEB) { if (!br) br = await chromium.launch({ executablePath: '/usr/bin/chromium', args: ['--no-sandbox'] }); const c = await br.newContext({ viewport: { width: 412, height: 860 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true }); p = await c.newPage(); p.setDefaultTimeout(9000 * SLOW); p.on('pageerror', e => { fails++; console.log('PAGEERROR', e.message); }); await p.goto(WEB); await p.waitForSelector('#gate:not([hidden])'); return; }
-  if (br) await br.close().catch(() => {});
-  for (let i = 0; i < 40; i++) { try { const pid = adb('shell', 'pidof', PKG).trim(); adb('forward', 'tcp:9333', 'localabstract:webview_devtools_remote_' + pid); br = await chromium.connectOverCDP('http://127.0.0.1:9333'); p = br.contexts()[0].pages()[0]; if (p) { p.setDefaultTimeout(9000 * SLOW); await p.waitForSelector('#gate:not([hidden]),#app:not([hidden])'); return; } } catch (e) {} await S(700); }
+  if (!br) [br] = await _android.devices(); let last;
+  for (let i = 0; i < 30; i++) {
+    try { const pid = +adb('shell', 'pidof', PKG).trim(), w = br.webViews().find(v => v.pid() === pid); if (!w) throw Error('no web view of process ' + pid + ', seen ' + br.webViews().map(v => v.pid() + ' ' + v.pkg())); p = await w.page(); p.setDefaultTimeout(9000); await p.waitForSelector('#gate:not([hidden]),#app:not([hidden])'); return; } catch (e) { last = e; }
+    await S(1000);
+  }
+  console.log(String(last).slice(0, 600));
   throw Error('no page');
 }
 const ui = () => { adb('shell', 'uiautomator', 'dump', '/sdcard/u.xml'); return adb('shell', 'cat', '/sdcard/u.xml'); };
