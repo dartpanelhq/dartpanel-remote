@@ -113,6 +113,8 @@ class MainActivity : AppCompatActivity() {
 
     @Deprecated("Deprecated in Java") override fun onRetainCustomNonConfigurationInstance(): Any? = if (::remote.isInitialized) remote else null
 
+    /** Leaving with Home or Recents: Android may report the stop a second later, and not at all when the user comes right back. */
+    override fun onUserLeaveHint() { super.onUserLeaveHint(); if (::remote.isInitialized && remote.lockAfter == 0 && !outside && !asking) lock() }
     override fun onStop() { super.onStop(); left = SystemClock.elapsedRealtime(); if (::web.isInitialized) web.removeCallbacks(beat); if (::remote.isInitialized && remote.lockAfter == 0 && !outside && !asking) lock() }
     override fun onStart() {
         super.onStart(); if (!::web.isInitialized) return
