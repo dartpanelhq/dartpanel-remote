@@ -69,7 +69,8 @@ class MainActivity : AppCompatActivity() {
         if (old < 90 || !WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
             setContentView(TextView(this).apply { setText(R.string.old_webview); textSize = 18f; setPadding(64, 200, 64, 64) }); return
         }
-        remote = (lastCustomNonConfigurationInstance as? Remote) ?: Remote(Vault(filesDir)) { s -> runOnUiThread { if (unlocked) page?.postMessage(JSONObject().put("ev", "state").put("s", s).toString()) } }
+        val tell: (JSONObject) -> Unit = { s -> runOnUiThread { if (unlocked) page?.postMessage(JSONObject().put("ev", "state").put("s", s).toString()) } }
+        remote = (lastCustomNonConfigurationInstance as? Remote)?.also { it.tell = tell } ?: Remote(Vault(filesDir), tell)
         chooser = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r -> outside = false; toPage?.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(r.resultCode, r.data)); toPage = null }
         creator = registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { u -> outside = false; saved(u) }
         opener = registerForActivityResult(ActivityResultContracts.OpenDocument()) { u -> outside = false; picked(u) }
@@ -187,7 +188,6 @@ class MainActivity : AppCompatActivity() {
         val light = resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK != android.content.res.Configuration.UI_MODE_NIGHT_YES
         isAppearanceLightStatusBars = light; isAppearanceLightNavigationBars = light
     }
-    override fun onConfigurationChanged(c: android.content.res.Configuration) { super.onConfigurationChanged(c); bars() }
 
     companion object { const val ORIGIN = "https://appassets.androidplatform.net"; const val PAGE = "$ORIGIN/assets/web/index.html"; const val SOURCE = "https://github.com/dartpanelhq/dartpanel-remote" }
 }

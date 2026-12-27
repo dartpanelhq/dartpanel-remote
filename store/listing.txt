@@ -22,3 +22,4 @@ GOOD TO KNOW
 • You need a server with the DartPanel agent and an SSH sign-in (root, or a user with sudo)
 • Websites, mail and certificate renewals keep working when DartPanel is disconnected
 • The app has no ads and no tracking
+• Open source: github.com/dartpanelhq/dartpanel-remote

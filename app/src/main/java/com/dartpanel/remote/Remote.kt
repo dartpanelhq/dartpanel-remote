@@ -6,7 +6,7 @@ import java.util.concurrent.Callable
 import java.util.concurrent.Executors
 
 /** The servers of this phone and what can be done with them. No Android screen in here; tell() is called after every change. */
-class Remote(private val vault: Keep, private val tell: (JSONObject) -> Unit) {
+class Remote(private val vault: Keep, @Volatile var tell: (JSONObject) -> Unit) {
     private val pool = Executors.newFixedThreadPool(12)
     private val servers = ArrayList<Server>()
     private var next = 1
