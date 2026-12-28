@@ -49,6 +49,8 @@ class MainActivity : AppCompatActivity() {
     private var left = 0L                     // when the app went to the background
     private var outside = false               // a file chooser or the phone's own lock screen that this app opened
     private var asking = false
+    private var front = false                 // the user is looking at the app
+    private var again = false                 // locked while away: ask as soon as the user is back
     private var toPage: ValueCallback<Array<Uri>>? = null
     private var saving: Pair<String, (JSONObject) -> Unit>? = null
     private var reading: ((JSONObject) -> Unit)? = null
@@ -114,7 +116,7 @@ class MainActivity : AppCompatActivity() {
     @Deprecated("Deprecated in Java") override fun onRetainCustomNonConfigurationInstance(): Any? = if (::remote.isInitialized) remote else null
 
     /** Leaving with Home or Recents: Android may report the stop a second later, and not at all when the user comes right back. */
-    override fun onUserLeaveHint() { super.onUserLeaveHint(); if (::remote.isInitialized && remote.lockAfter == 0 && !outside && !asking) lock() }
+    override fun onUserLeaveHint() { super.onUserLeaveHint(); front = false; if (::remote.isInitialized && remote.lockAfter == 0 && !outside && !asking) lock() }
     override fun onStop() { super.onStop(); left = SystemClock.elapsedRealtime(); if (::web.isInitialized) web.removeCallbacks(beat); if (::remote.isInitialized && remote.lockAfter == 0 && !outside && !asking) lock() }
     override fun onStart() {
         super.onStart(); if (!::web.isInitialized) return
@@ -123,7 +125,9 @@ class MainActivity : AppCompatActivity() {
     }
     override fun onDestroy() { if (::web.isInitialized) { web.removeCallbacks(beat); page = null; web.destroy() }; super.onDestroy() }
 
-    private fun lock() { if (!unlocked) return; unlocked = false; confirmed = 0; page?.postMessage(JSONObject().put("ev", "lock").toString()); remote.close() }
+    override fun onPause() { super.onPause(); front = false }
+    override fun onResume() { super.onResume(); front = true; if (again && !unlocked) { again = false; page?.postMessage(JSONObject().put("ev", "ask").toString()) } }
+    private fun lock() { if (!unlocked) return; again = !front; unlocked = false; confirmed = 0; page?.postMessage(JSONObject().put("ev", "lock").toString()); remote.close() }
 
     /** The phone's own lock: fingerprint, face, or its PIN, pattern or password. */
     private fun prove(title: String, done: (String?) -> Unit) {
@@ -143,7 +147,7 @@ class MainActivity : AppCompatActivity() {
         fun refuse(t: String) = runOnUiThread { to.postMessage(JSONObject().put("id", id).put("e", t).toString()) }
         fun later(f: () -> Any?) = work.execute { try { answer(f()) } catch (e: Told) { refuse(e.message!!) } catch (e: Exception) { refuse("Something went wrong. Try again.") } }
         when (m) {
-            "unlock" -> return prove("Unlock DartPanel Remote") { bad -> if (bad != null) refuse(bad) else later { val said = remote.open(); runOnUiThread { unlocked = true; web.removeCallbacks(beat); web.post(beat) }; JSONObject().put("s", remote.view()).put("said", said ?: "") } }
+            "unlock" -> return if (!front) { again = true; refuse("away") } else prove("Unlock DartPanel Remote") { bad -> if (bad != null) refuse(bad) else later { val said = remote.open(); runOnUiThread { unlocked = true; web.removeCallbacks(beat); web.post(beat) }; JSONObject().put("s", remote.view()).put("said", said ?: "") } }
             "setlock" -> { runCatching { startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS)) }; return answer(null) }
         }
         if (!unlocked) return refuse("The app is locked.")

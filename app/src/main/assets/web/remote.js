@@ -404,6 +404,6 @@
     if (tab === 'settings') { go('servers'); return true; }
     return false;
   };
-  if (!api.demo) { api.onLock(function () { locked = true; picking = false; picked = []; if (sheet.open) sheet.close(); S = { servers: [], lockAfter: 1 }; toastEl.className = ''; app.replaceChildren(); ask(); }); ask(); }
+  if (!api.demo) { api.onLock(function () { locked = true; picking = false; picked = []; if (sheet.open) sheet.close(); S = { servers: [], lockAfter: 1 }; toastEl.className = ''; app.replaceChildren(); ask(); }); api.onAsk(function () { var b = gate.querySelector('.touch'); if (!gate.hidden && b) b.click(); }); ask(); }
   else api.get().then(function (s) { S = s; if (embed || location.hash === '#open') build(); else ask(); });
 })();
